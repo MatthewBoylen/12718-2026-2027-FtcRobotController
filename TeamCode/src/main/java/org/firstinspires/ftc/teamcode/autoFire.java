@@ -1,11 +1,17 @@
 package org.firstinspires.ftc.teamcode;
 
-import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.gamepad1;
-import static org.firstinspires.ftc.robotcore.external.BlocksOpModeCompanion.telemetry;
+import static com.pedropathing.api.Paths.line;
 
 import com.pedropathing.follower.Follower;
-import com.pedropathing.geometry.Pose;
-import com.pedropathing.geometry.BezierLine;
+import com.pedropathing.math.Pose;
+import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.Gamepad;
+import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+
+import org.firstinspires.ftc.robotcore.external.Telemetry;
+
 public class autoFire {
 
     /*
@@ -24,6 +30,10 @@ public class autoFire {
 
     // Pedro path has 0,0 as the bottom left, 144,144 at top right
     private final Follower follower;
+    private final HardwareMap hardwareMap;
+    private final Gamepad gamepad1;
+    private final Telemetry telemetry;
+    private DcMotorEx spinner;
 
     // Config vars:
     // **COORDINATES NOT CHECKED**
@@ -53,8 +63,11 @@ public class autoFire {
     private final double launchDistanceTolerance = 2.0; // inches either side of ideal **NOT TESTED**
     private final double maxLaunchAngle = 124.7; // degrees; robot->goal direction must be within [-124.7, 124.7]
 
-    public autoFire(Follower follower) {
+    public autoFire(Follower follower, HardwareMap hardwareMap, Gamepad gamepad1, Telemetry telemetry) {
         this.follower = follower;
+        this.hardwareMap = hardwareMap;
+        this.gamepad1 = gamepad1;
+        this.telemetry = telemetry;
     }
 
     private void aimAtCoord(double[] coordinate, Pose currentPose) {
@@ -63,11 +76,11 @@ public class autoFire {
         double targetX = coordinate[0];
         double targetY = coordinate[1];
 
-        double targetHeading = Math.atan2(targetY - currentPose.getY(),
-                targetX - currentPose.getX());
+        double targetHeading = Math.atan2(targetY - currentPose.y(),
+                targetX - currentPose.x());
 
         // Rotate to targetHeading while keeping the current x, y
-        follower.holdPoint(new Pose(currentPose.getX(), currentPose.getY(), targetHeading));
+        follower.hold(new Pose(currentPose.x(), currentPose.y(), targetHeading));
     }
     private void calculatePower(double[] goalCoordinate, double[] currentCoordinate) {
         double goalX = goalCoordinate[0];
@@ -84,7 +97,7 @@ public class autoFire {
 
     // Same top/bottom half logic as fireSequence
     private double[] getGoalCoords(Color color, Pose pose) {
-        if (pose.getY() >= 72) {
+        if (pose.y() >= 72) {
             return color == Color.RED ? upperRedCoords : upperBlueCoords;
         } else {
             return color == Color.RED ? lowerRedCoords : lowerBlueCoords;
@@ -93,14 +106,14 @@ public class autoFire {
     private int getGoalPowerSetting(Color color) {
         // This function is pretty similar to getGoalCoords except it returns the power setting
         // Also it doesn't care what the pose is
-        return color == Color.Red ? redPower : bluePower;
+        return color == Color.RED ? redPower : bluePower;
     }
     // Returns true if we're on the "curve" around the goal (right distance) and not at a forbidden angle
     private boolean canLaunch(Color color, Pose pose) {
         double[] goal = getGoalCoords(color, pose);
 
-        double dx = goal[0] - pose.getX();
-        double dy = goal[1] - pose.getY();
+        double dx = goal[0] - pose.x();
+        double dy = goal[1] - pose.y();
 
         // Distance check: must be close to the ideal distance
         double distance = Math.hypot(dx, dy);
@@ -111,7 +124,7 @@ public class autoFire {
         // Angle check: direction from robot to goal, in degrees from -180 to 180
         // 124.7 through 235.3 (i.e. beyond +/-124.7) is forbidden
         double angleToGoal = Math.toDegrees(Math.atan2(dy, dx));
-        return wha.abs(angleToGoal) <= maxLaunchAngle;
+        return Math.abs(angleToGoal) <= maxLaunchAngle;
     }
     private void moveToFiringPosition(Color color, Pose pose) {
         // In the auto mode, we fire from 37.85 and 37.87 inches
@@ -139,8 +152,8 @@ public class autoFire {
         // Now for the execution: We are already facing the correct way, so the question is just: Is the curve in front of us, or behind us? If so, how far do we need to move to get to it?
 
         double[] goalCoords = getGoalCoords(color, pose);
-        double dx = goalCoords[0] - pose.getX();
-        double dy = goalCoords[1] - pose.getY();
+        double dx = goalCoords[0] - pose.x();
+        double dy = goalCoords[1] - pose.y();
 
         double distanceToGoal = Math.hypot(dx, dy);
 
@@ -152,12 +165,7 @@ public class autoFire {
         double targetY = goalCoords[1] - uy * idealLaunchDistance;
 
         Pose target = new Pose(targetX, targetY, heading);
-        follower.followPath(
-                follower.pathBuilder()
-                        .addPath(new BezierLine(pose, target))
-                        .setConstantHeadingInterpolation(heading)
-                        .build()
-        );
+        follower.follow(line(pose, target).constant(heading));
     }
     private void launchBall(Color color, int power) {
         spinner = hardwareMap.get(DcMotorEx.class, "spinner");
@@ -180,26 +188,26 @@ public class autoFire {
     }
     void fireSequence(Color color) {
         follower.update();
-        Pose currentPose = follower.getPose();
+        Pose currentPose = follower.pose();
 
-        double y = currentPose.getY(); // Y position in inches
+        double y = currentPose.y(); // Y position in inches
         if (y >= 72) { // Top half (y = 0 is the bottom)
             if (color == Color.RED) {
                 aimAtCoord(upperRedCoords, currentPose);
-                if (canLaunch(color, pose)) {
-                    telemetry.addData("Can't launch");
-                    moveToFiringPosition(color, pose);
-                    launchBall(getGoalPowerSetting(color););
+                if (canLaunch(color, currentPose)) {
+                    telemetry.addLine("Can't launch");
+                    moveToFiringPosition(color, currentPose);
+                    launchBall(color, getGoalPowerSetting(color));
                 }
                 else {
                     // If we can't launch, vibrate the controller.
                     gamepad1.rumble(200);
                 }
             } else {
-                if (canLaunch(color, pose)) {
-                    telemetry.addData("Can't launch");
-                    moveToFiringPosition(color, pose);
-                    launchBall(getGoalPowerSetting(color););
+                if (canLaunch(color, currentPose)) {
+                    telemetry.addLine("Can't launch");
+                    moveToFiringPosition(color, currentPose);
+                    launchBall(color, getGoalPowerSetting(color));
                 }
                 else {
                     // If we can't launch, vibrate the controller.
@@ -209,20 +217,20 @@ public class autoFire {
         } else { // Bottom half
             if (color == Color.RED) {
                 aimAtCoord(lowerRedCoords, currentPose);
-                if (canLaunch(color, pose)) {
-                    telemetry.addData("Can't launch");
-                    moveToFiringPosition(color, pose);
-                    launchBall(getGoalPowerSetting(color););
+                if (canLaunch(color, currentPose)) {
+                    telemetry.addLine("Can't launch");
+                    moveToFiringPosition(color, currentPose);
+                    launchBall(color, getGoalPowerSetting(color));
                 }
                 else {
                     // If we can't launch, vibrate the controller.
                     gamepad1.rumble(200);
                 }
             } else {
-                if (canLaunch(color, pose)) {
-                    telemetry.addData("Can't launch");
-                    moveToFiringPosition(color, pose);
-                    launchBall(getGoalPowerSetting(color););
+                if (canLaunch(color, currentPose)) {
+                    telemetry.addLine("Can't launch");
+                    moveToFiringPosition(color, currentPose);
+                    launchBall(color, getGoalPowerSetting(color));
                 }
                 else {
                     // If we can't launch, vibrate the controller.

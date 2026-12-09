@@ -80,7 +80,7 @@ public class mainDrivePedroPathing extends LinearOpMode {
 
         double scale=0.8; // for the movement of the robot
         follower = Constants.create(hardwareMap);
-        autoFirer = new autoFire(follower);
+        autoFirer = new autoFire(follower, hardwareMap, gamepad1, telemetry);
 
         int powerLevel = 0;
         double spinnerTimer = 0;
