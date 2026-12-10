@@ -13,6 +13,8 @@ import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
+import android.util.Size;
+
 import com.pedropathing.math.Pose;
 import com.qualcomm.hardware.rev.RevColorSensorV3;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -20,14 +22,21 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServoImplEx;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.NormalizedRGBA;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.PwmControl;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 
 import org.firstinspires.ftc.robotcore.external.JavaUtil;
+import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
+import org.firstinspires.ftc.vision.VisionPortal;
+import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
+
+import java.util.List;
 
 @TeleOp(name="mainDrive", group="mainDrive")
 public class mainDrivePedroPathing extends LinearOpMode {
@@ -37,6 +46,9 @@ public class mainDrivePedroPathing extends LinearOpMode {
     private ServoImplEx launcherBackplate, flower0, flower1;
     private CRServoImplEx transfer0, transfer1, transfer2, launcher0, launcher1;
     private RevColorSensorV3 color0, color1;
+    private AprilTagProcessor aprilTag;
+
+
 
     private final PoseFactory p = PoseFactory.degrees();
 
@@ -48,7 +60,7 @@ public class mainDrivePedroPathing extends LinearOpMode {
     public void runOpMode(){
         spinner = hardwareMap.get(DcMotorEx.class, "spinner");
         intake = hardwareMap.get(DcMotor.class, "intake");
-        spinner.setDirection(DcMotor.Direction.REVERSE);
+        spinner.setDirection(DcMotor.Direction.FORWARD);
         intake.setDirection(DcMotor.Direction.FORWARD);
         spinner.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -86,9 +98,9 @@ public class mainDrivePedroPathing extends LinearOpMode {
         int powerLevel = 0;
         double spinnerTimer = 0;
 
-        double[] spinnerPower = {0, 2900, 3000, 3300, 3600, 3900, 4200};
+        double[] spinnerPower = {0, 2300, 2600, 2900, 3000, 3300, 3600, 3900, 4200};
 
-        double launchPollen = 0.53, launchNectar = 0.1, flowerPickup0Up=0, flowerPickUp1Up=0.98, flowerPickup0Down=0.28, flowerPickUp1Down=0.7;
+        double launchPollen = 0.65, launchNectar = 0.26, flowerPickup0Up=0, flowerPickUp1Up=0.98, flowerPickup0Down=0.28, flowerPickUp1Down=0.7;
 
         double pollenHueLow=80, pollenHueHigh=110, redNectarHueLow=15, redNectarHueHigh=30, blueNectarHueLow=220, blueNectarHueHigh=250;
         double hue0, hue1, distance0, distance1;
@@ -101,11 +113,15 @@ public class mainDrivePedroPathing extends LinearOpMode {
 
         telemetry.addData("Status", "Initialized");
         telemetry.update();
-        waitForStart();
+
 
         launcherBackplate.setPosition(launchPollen);
         flower0.setPosition(flowerPickup0Up);
         flower1.setPosition(flowerPickUp1Up);
+
+        waitForStart();
+
+
 
         while(opModeIsActive()){
             colors0 = color0.getNormalizedColors();
@@ -119,10 +135,10 @@ public class mainDrivePedroPathing extends LinearOpMode {
 
             if(this.gamepad1.rightBumperWasPressed()){
                 Scheduler.schedule(sequential(follow(follower,
-                        line(follower.pose(), p.of(39.239, 22.5415, 59)).linear(follower.pose(), p.of(39.239, 22.5415, 59)))));
+                        line(follower.pose(), p.of(56, 12, 90)).linear(follower.pose(), p.of(56, 12, 90)))));
             } else if(this.gamepad1.leftBumperWasPressed()){
                 Scheduler.schedule(sequential(follow(follower,
-                        line(follower.pose(), p.of(39.239, 118.5415, -59)).linear(follower.pose(), p.of(39.239, 118.5415, -59)))));
+                        line(follower.pose(), p.of(56, 118, -90)).linear(follower.pose(), p.of(56, 118, -90)))));
             } else if (this.gamepad1.bWasPressed()){
                 follower.setPose(p.of(10.5, 10.5, 90));
             } else if (this.gamepad1.xWasPressed()){
@@ -132,6 +148,11 @@ public class mainDrivePedroPathing extends LinearOpMode {
                 //intentionally empty
             } else {
                 ManualDrive.driveOrHold(follower,-gamepad1.left_stick_y*scale, -gamepad1.left_stick_x*scale, -gamepad1.right_stick_x*scale);
+            }
+
+
+            if (this.gamepad1.leftBumperWasPressed()){
+                
             }
 
             if(this.gamepad2.left_trigger_pressed){
@@ -300,5 +321,7 @@ public class mainDrivePedroPathing extends LinearOpMode {
             telemetry.addData("hue1", hue1);
             telemetry.update();
         }
+
     }
+
 }

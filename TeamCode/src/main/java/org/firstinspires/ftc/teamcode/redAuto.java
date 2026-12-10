@@ -1,5 +1,6 @@
 //This is for red
 package org.firstinspires.ftc.teamcode;
+import com.pedropathing.api.Paths;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
@@ -18,6 +19,7 @@ import com.pedropathing.ivy.Command;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
+import com.pedropathing.paths.interpolator.Interpolator;
 import com.qualcomm.hardware.rev.RevColorSensorV3;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.CRServoImplEx;
@@ -41,40 +43,58 @@ public class redAuto extends LinearOpMode {
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
 
-    private final Pose start = poseFactory.of(46.8915, 7.7322, 90);
-    private final Pose point1 = poseFactory.of(39.239, 22.5415, 59);
-    private final Pose point2Start = poseFactory.of(39.239, 22.5415, 59);
-    private final Pose point2 = poseFactory.of(11.4128, 46.7514, 0);
-    private final Pose point2Control1 = poseFactory.of(15.9112, 35.92, 0);
-    private final Pose point2Control2 = poseFactory.of(30.5147, 48.0478, 0);
-    private final Pose point3Start = poseFactory.of(12.4128, 46.7514, 0);
-    private final Pose point3 = poseFactory.of(39.6821, 117.5366, -59);
-    private final Pose point3Control1 = poseFactory.of(47.6032, 44.3778, 0);
-    private final Pose point3Control2 = poseFactory.of(20.5254, 89.2253, 0);
-    private final Pose point4Start = poseFactory.of(39.6821, 117.5366, -59);
-    private final Pose point4 = poseFactory.of(47.0956, 125.1628, 270);
-    private final Pose point4Control1 = poseFactory.of(47.0659, 109.1072, 0);
-    private final Pose point5Start = poseFactory.of(47.0956, 125.1628, 270);
-    private final Pose point5 = poseFactory.of(39.5471, 117.2843, -59);
-    private final Pose point5Control1 = poseFactory.of(47.5792, 108.2315, 0);
-    private final Pose point6Start = poseFactory.of(39.5471, 117.2843, -59);
-    private final Pose point6 = poseFactory.of(12.8745, 118.2816, 0);
+    private final Pose start = poseFactory.of(61.4232, 9.0199, -90);
+    private final Pose point1 = poseFactory.of(58, 29, -90);
+    private final Pose point2Start = poseFactory.of(58, 29, -90);
+    private final Pose point2 = poseFactory.of(12.6692, 46.9731, 0);
+    private final Pose point2Control1 = poseFactory.of(32.631, 31.9428, 0);
+    private final Pose point2Control2 = poseFactory.of(24.4858, 48.2952, 0);
+    private final Pose point3Start = poseFactory.of(12.6692, 46.9731, 0);
+    private final Pose point3 = poseFactory.of(58, 110, 90);
+    private final Pose point3Control1 = poseFactory.of(29.8366, 42.9125, 0);
+    private final Pose point3Control2 = poseFactory.of(5.7585, 116.8083, 0);
+    private final Pose point4Start = poseFactory.of(58, 110, 0);
+    private final Pose point4 = poseFactory.of(46.6413, 128.5033, -90);
+    private final Pose point4Control1 = poseFactory.of(45.5812, 110.4122, 0);
+    private final Pose point5 = poseFactory.of(57.9832, 110.0035, -270);
+    private final Pose point5Control1 = poseFactory.of(45.593, 110.5078, 0);
+    private final Pose point5Segment1Start = poseFactory.of(57.9832, 110.0035, -90);
+    private final Pose point5Segment1End = poseFactory.of(57.9832, 110.0035, -90);
+    private final Pose point5Segment2Start = poseFactory.of(57.9832, 110.0035, -90);
+    private final Pose point5Segment2End = poseFactory.of(57.9832, 110.0035, 90);
+    private final Pose point6Start = poseFactory.of(57.9832, 110.0035, 90);
+    private final Pose point6 = poseFactory.of(13.4723, 118.4416, 0);
 
-    public Path startToLaunch1() {
-        return line(start, point1).linear(start, point1);
+    public Path path1() {
+        return Paths.line(start, point1).linear(start, point1);
     }
-    public Path launch1ToFlower1() {return curve(point2Start, point2Control1, point2Control2, point2).linear(point2Start, point2);}
-    public Path flower1ToLaunch1() {return curve(point3Start, point3Control1, point3Control2, point3).linear(point3Start, point3);}
-    public Path launch2ToFlower2() {return curve(point4Start, point4Control1, point4).linear(point4Start, point4);}
-    public Path flower2ToLaunch2() {return curve(point5Start, point5Control1, point5).linear(point5Start, point5);}
-    public Path launch2ToPark() {return line(point6Start, point6).linear(point6Start, point6);}
+
+    public Path path2() {
+        return Paths.curve(point2Start, point2Control1, point2Control2, point2).linear(point2Start, point2);
+    }
+
+    public Path path3() {
+        return Paths.curve(point3Start, point3Control1, point3Control2, point3).linear(point3Start, point3);
+    }
+
+    public Path path4() {
+        return Paths.curve(point4Start, point4Control1, point4).linear(point4Start, point4);
+    }
+
+    public Path path5() {
+        return Paths.curve(point4, point5Control1, point5).heading(Interpolator.piecewise().until(0.5, Interpolator.linear(point5Segment1Start, point5Segment1End)).until(1, Interpolator.linear(point5Segment2Start, point5Segment2End)));
+    }
+
+    public Path path6() {
+        return Paths.line(point6Start, point6).linear(point6Start, point6);
+    }
 
 
     private Command shoot() {
         return sequential(
-                instant(()->{spinner.setVelocity(3280/60.0*28);}),
+                instant(()->{spinner.setVelocity(2450/60.0*28);}),
 
-                waitMs(1000),
+                waitMs(500),
 
                 instant(()-> {
                     launcher0.setPower(-1);
@@ -122,7 +142,7 @@ public class redAuto extends LinearOpMode {
                     transfer1.setPower(1);
                     transfer2.setPower(1);}),
 
-                waitMs(3000),
+                waitMs(2000),
 
                 instant(()->{
                     launcher0.setPower(0);
@@ -135,31 +155,31 @@ public class redAuto extends LinearOpMode {
 
     private Command autoRoutine() {
         return sequential(
-                follow(follower, startToLaunch1()),
+                follow(follower,path1()),
                 shoot(),
                 parallel(
-                        follow(follower, launch1ToFlower1()),
+                        follow(follower, path2()),
                         sequential(
-                                waitUntil(() -> follower.completion() > 0.4),
+                                waitUntil(() -> follower.completion() > 0.6),
                                 flowerArmDown()
                         )
                 ),
                 intakeBalls(),
                 parallel(
-                        follow(follower, flower1ToLaunch1()),
+                        follow(follower,path3()),
                         sequential(
-                                waitUntil(() -> follower.completion() > 0.3),
+                                waitUntil(() -> follower.completion() > 0.2),
                                 flowerArmUp()
                         )
                 ),
-                shoot(),
                 flowerArmDown(),
-                follow(follower, launch2ToFlower2()),
+                shoot(),
+                follow(follower,path4()),
                 intakeBalls(),
-                follow(follower, flower2ToLaunch2()),
+                follow(follower,path5()),
                 flowerArmUp(),
                 shoot(),
-                follow(follower, launch2ToPark())
+                follow(follower,path6())
         );
     }
 
@@ -194,7 +214,7 @@ public class redAuto extends LinearOpMode {
         PIDFCoefficients pidfSpinner = new PIDFCoefficients(spinnerP, spinnerI, spinnerD, spinnerF);
         spinner.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfSpinner);
 
-        launcherBackplate.setPosition(0.53);
+        launcherBackplate.setPosition(.65);
         flower0.setPosition(0);
         flower1.setPosition(1);
 
