@@ -142,7 +142,7 @@ public class redAuto extends LinearOpMode {
                     transfer1.setPower(1);
                     transfer2.setPower(1);}),
 
-                waitMs(1500),
+                waitMs(2000),
 
                 instant(()->{
                     launcher0.setPower(0);
@@ -214,7 +214,7 @@ public class redAuto extends LinearOpMode {
         PIDFCoefficients pidfSpinner = new PIDFCoefficients(spinnerP, spinnerI, spinnerD, spinnerF);
         spinner.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfSpinner);
 
-        launcherBackplate.setPosition(0.53);
+        launcherBackplate.setPosition(.65);
         flower0.setPosition(0);
         flower1.setPosition(1);
 
