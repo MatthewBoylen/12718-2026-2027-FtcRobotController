@@ -4,11 +4,11 @@ import static com.pedropathing.api.Paths.line;
 
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
-import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.qualcomm.robotcore.hardware.CRServoImplEx;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Gamepad;
-import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
@@ -30,10 +30,12 @@ public class autoFire {
 
     // Pedro path has 0,0 as the bottom left, 144,144 at top right
     private final Follower follower;
-    private final HardwareMap hardwareMap;
+    private final LinearOpMode opMode; // Used to stop blocking when the opmode is stopped
     private final Gamepad gamepad1;
     private final Telemetry telemetry;
-    private DcMotorEx spinner;
+    // Motors/servos are set up by the opmode and passed in, autoFire only drives them
+    private final DcMotorEx spinner;
+    private final CRServoImplEx transfer0, transfer1, transfer2, launcher0, launcher1;
 
     // Config vars:
     // **COORDINATES NOT CHECKED**
@@ -63,11 +65,35 @@ public class autoFire {
     private final double launchDistanceTolerance = 2.0; // inches either side of ideal **NOT TESTED**
     private final double maxLaunchAngle = 124.7; // degrees; robot->goal direction must be within [-124.7, 124.7]
 
-    public autoFire(Follower follower, HardwareMap hardwareMap, Gamepad gamepad1, Telemetry telemetry) {
+    // Timing, copied from shoot() in blueAutoWith14607
+    private final long spinUpMs = 1000;
+    private final long feedMs = 3500;
+    // Turning in place
+    private final double aimToleranceDegrees = 2.0; // **NOT TESTED**
+    private final long aimTimeoutMs = 1500;          // **NOT TESTED**
+
+    public autoFire(LinearOpMode opMode, Follower follower, Gamepad gamepad1, Telemetry telemetry,
+                    DcMotorEx spinner,
+                    CRServoImplEx transfer0, CRServoImplEx transfer1, CRServoImplEx transfer2,
+                    CRServoImplEx launcher0, CRServoImplEx launcher1) {
+        this.opMode = opMode;
         this.follower = follower;
-        this.hardwareMap = hardwareMap;
         this.gamepad1 = gamepad1;
         this.telemetry = telemetry;
+        this.spinner = spinner;
+        this.transfer0 = transfer0;
+        this.transfer1 = transfer1;
+        this.transfer2 = transfer2;
+        this.launcher0 = launcher0;
+        this.launcher1 = launcher1;
+    }
+
+    // Keeps the follower running (so it can drive/hold) for ms milliseconds, or until the opmode stops
+    private void waitWhileUpdating(long ms) {
+        ElapsedTime timer = new ElapsedTime();
+        while (opMode.opModeIsActive() && timer.milliseconds() < ms) {
+            follower.update();
+        }
     }
 
     private void aimAtCoord(double[] coordinate, Pose currentPose) {
@@ -81,6 +107,18 @@ public class autoFire {
 
         // Rotate to targetHeading while keeping the current x, y
         follower.hold(new Pose(currentPose.x(), currentPose.y(), targetHeading));
+
+        // follower.hold() only sets the target; the robot only turns while follower.update() is called.
+        // So keep updating until we're facing the goal (or give up after aimTimeoutMs)
+        ElapsedTime timer = new ElapsedTime();
+        while (opMode.opModeIsActive() && timer.milliseconds() < aimTimeoutMs) {
+            follower.update();
+            double error = targetHeading - follower.pose().heading();
+            error = Math.atan2(Math.sin(error), Math.cos(error)); // wrap to [-pi, pi]
+            if (Math.abs(Math.toDegrees(error)) <= aimToleranceDegrees) {
+                break;
+            }
+        }
     }
     private void calculatePower(double[] goalCoordinate, double[] currentCoordinate) {
         double goalX = goalCoordinate[0];
@@ -121,9 +159,13 @@ public class autoFire {
             return false;
         }
 
-        // Angle check: direction from robot to goal, in degrees from -180 to 180
-        // 124.7 through 235.3 (i.e. beyond +/-124.7) is forbidden
-        double angleToGoal = Math.toDegrees(Math.atan2(dy, dx));
+        return isAngleAllowed(color, pose);
+    }
+    // Angle check: direction from robot to goal, in degrees from -180 to 180
+    // 124.7 through 235.3 (i.e. beyond +/-124.7) is forbidden
+    private boolean isAngleAllowed(Color color, Pose pose) {
+        double[] goal = getGoalCoords(color, pose);
+        double angleToGoal = Math.toDegrees(Math.atan2(goal[1] - pose.y(), goal[0] - pose.x()));
         return Math.abs(angleToGoal) <= maxLaunchAngle;
     }
     private void moveToFiringPosition(Color color, Pose pose) {
@@ -166,77 +208,68 @@ public class autoFire {
 
         Pose target = new Pose(targetX, targetY, heading);
         follower.follow(line(pose, target).constant(heading));
-    }
-    private void launchBall(Color color, int power) {
-        spinner = hardwareMap.get(DcMotorEx.class, "spinner");
-        spinner.setDirection(DcMotor.Direction.REVERSE);
-        spinner.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-        spinner.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER,
-                new PIDFCoefficients(18, 0, 0, 14));
 
+        // follower.follow() only starts the path; the robot only moves while follower.update() is called.
+        // So keep updating until the path is done
+        while (opMode.opModeIsActive() && follower.isBusy()) {
+            follower.update();
+        }
+    }
+    private void launchBall(int power) {
         // Now if we were cool people we'd be dynamically calculating power as I ranted about in moveToFiringPosition()
         // But we're not
         // So it's all statically set
         // ......
 
-        spinner.setVelocity(power / 60.0 * 28); // Just grabbed this straight from auto
+        // Same sequence as shoot() in blueAutoWith14607: spin up, feed for a fixed time, stop
+        spinner.setVelocity(power / 60.0 * 28);
+        waitWhileUpdating(spinUpMs);
 
-        // Stop
+        // Must be opposite for them to push in same direction
+        launcher0.setPower(-1);
+        launcher1.setPower(1);
+        transfer0.setPower(1);
+        transfer1.setPower(1);
+        transfer2.setPower(1);
+        waitWhileUpdating(feedMs);
+
+        launcher0.setPower(0);
+        launcher1.setPower(0);
+        transfer0.setPower(0);
+        transfer1.setPower(0);
+        transfer2.setPower(0);
         spinner.setVelocity(0);
-
-
     }
+    // Blocking: only returns once all balls are fired (or we can't fire, or the opmode is stopped)
     void fireSequence(Color color) {
         follower.update();
         Pose currentPose = follower.pose();
 
-        double y = currentPose.y(); // Y position in inches
-        if (y >= 72) { // Top half (y = 0 is the bottom)
-            if (color == Color.RED) {
-                aimAtCoord(upperRedCoords, currentPose);
-                if (canLaunch(color, currentPose)) {
-                    telemetry.addLine("Can't launch");
-                    moveToFiringPosition(color, currentPose);
-                    launchBall(color, getGoalPowerSetting(color));
-                }
-                else {
-                    // If we can't launch, vibrate the controller.
-                    gamepad1.rumble(200);
-                }
-            } else {
-                if (canLaunch(color, currentPose)) {
-                    telemetry.addLine("Can't launch");
-                    moveToFiringPosition(color, currentPose);
-                    launchBall(color, getGoalPowerSetting(color));
-                }
-                else {
-                    // If we can't launch, vibrate the controller.
-                    gamepad1.rumble(200);
-                }
-            }
-        } else { // Bottom half
-            if (color == Color.RED) {
-                aimAtCoord(lowerRedCoords, currentPose);
-                if (canLaunch(color, currentPose)) {
-                    telemetry.addLine("Can't launch");
-                    moveToFiringPosition(color, currentPose);
-                    launchBall(color, getGoalPowerSetting(color));
-                }
-                else {
-                    // If we can't launch, vibrate the controller.
-                    gamepad1.rumble(200);
-                }
-            } else {
-                if (canLaunch(color, currentPose)) {
-                    telemetry.addLine("Can't launch");
-                    moveToFiringPosition(color, currentPose);
-                    launchBall(color, getGoalPowerSetting(color));
-                }
-                else {
-                    // If we can't launch, vibrate the controller.
-                    gamepad1.rumble(200);
-                }
-            }
+        // Moving toward/away from the goal can't fix a bad angle, so give up straight away
+        if (!isAngleAllowed(color, currentPose)) {
+            telemetry.addLine("Can't launch: bad angle");
+            telemetry.update();
+            gamepad1.rumble(200);
+            return;
         }
+
+        if (canLaunch(color, currentPose)) {
+            // Already the right distance away, just turn to face the goal
+            aimAtCoord(getGoalCoords(color, currentPose), currentPose);
+        } else {
+            // Wrong distance: drive to the firing spot (the path also turns us to face the goal)
+            telemetry.addLine("Moving to firing position");
+            telemetry.update();
+            gamepad1.rumble(200);
+            moveToFiringPosition(color, currentPose);
+        }
+
+        if (!opMode.opModeIsActive()) {
+            return;
+        }
+
+        telemetry.addLine("Launching");
+        telemetry.update();
+        launchBall(getGoalPowerSetting(color));
     }
 }

@@ -80,7 +80,8 @@ public class mainDrivePedroPathing extends LinearOpMode {
 
         double scale=0.8; // for the movement of the robot
         follower = Constants.create(hardwareMap);
-        autoFirer = new autoFire(follower, hardwareMap, gamepad1, telemetry);
+        autoFirer = new autoFire(this, follower, gamepad1, telemetry,
+                spinner, transfer0, transfer1, transfer2, launcher0, launcher1);
 
         int powerLevel = 0;
         double spinnerTimer = 0;
@@ -125,6 +126,7 @@ public class mainDrivePedroPathing extends LinearOpMode {
             } else if (this.gamepad1.bWasPressed()){
                 follower.setPose(p.of(10.5, 10.5, 90));
             } else if (this.gamepad1.xWasPressed()){
+                // Blocks until all balls are fired; the rest of this loop doesn't run meanwhile
                 autoFirer.fireSequence(allianceColor);
             } else if (this.gamepad1.right_bumper || this.gamepad1.left_bumper || this.gamepad1.b || this.gamepad1.x) {
                 //intentionally empty
