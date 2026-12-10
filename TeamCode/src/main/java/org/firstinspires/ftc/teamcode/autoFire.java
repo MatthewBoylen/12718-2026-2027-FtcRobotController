@@ -96,7 +96,8 @@ public class autoFire {
         }
     }
 
-    private void aimAtCoord(double[] coordinate, Pose currentPose) {
+    // Returns true if we ended up facing the goal (within aimToleranceDegrees), false if we timed out
+    private boolean aimAtCoord(double[] coordinate, Pose currentPose) {
         // Heading (radians) from the robot to the goal:
         // atan(goalY - robotY, goalX - robotX)
         double targetX = coordinate[0];
@@ -116,9 +117,10 @@ public class autoFire {
             double error = targetHeading - follower.pose().heading();
             error = Math.atan2(Math.sin(error), Math.cos(error)); // wrap to [-pi, pi]
             if (Math.abs(Math.toDegrees(error)) <= aimToleranceDegrees) {
-                break;
+                return true;
             }
         }
+        return false;
     }
     private void calculatePower(double[] goalCoordinate, double[] currentCoordinate) {
         double goalX = goalCoordinate[0];
@@ -255,7 +257,14 @@ public class autoFire {
 
         if (canLaunch(color, currentPose)) {
             // Already the right distance away, just turn to face the goal
-            aimAtCoord(getGoalCoords(color, currentPose), currentPose);
+            boolean aimed = aimAtCoord(getGoalCoords(color, currentPose), currentPose);
+            // Don't continue and add error
+            if (!aimed && opMode.opModeIsActive()) {
+                telemetry.addLine("Launch time window exceeded... This shouldn't happen. Is something blocking the bot?");
+                telemetry.update();
+                gamepad1.rumble(200);
+                return;
+            }
         } else {
             // Wrong distance: drive to the firing spot (the path also turns us to face the goal)
             telemetry.addLine("Moving to firing position");
