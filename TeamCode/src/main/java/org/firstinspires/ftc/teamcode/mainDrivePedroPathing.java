@@ -251,11 +251,11 @@ public class mainDrivePedroPathing extends LinearOpMode {
             if (getRuntime() - spinnerTimer >= 0.4) {
                 spinnerTimer = 0;
             }
-            if (powerLevel!=3){
+            if (powerLevel!=2){
                 if (this.gamepad2.leftBumperWasPressed()){
-                    powerLevel=3;
+                    powerLevel=2;
                 }
-            } else if (powerLevel==3) {
+            } else if (powerLevel==2) {
                 if (this.gamepad2.leftBumperWasPressed()){
                     powerLevel=0;
                 }
