@@ -57,8 +57,8 @@ public class autoFire {
     };
 
     private final int bluePowerArchived = 3500; // This was marked with @disabled no clue if we're using it. Will use other
-    private final int bluePower = 2400; //blueAutoWith14607
-    private final int redPower = 2400;
+    private final int bluePower = 2650; //blueAutoWith14607
+    private final int redPower = 2650;
 
     // Launch spot limits (see notes in launchBall)
     private final double idealLaunchDistance = 37.86; // inches from goal
