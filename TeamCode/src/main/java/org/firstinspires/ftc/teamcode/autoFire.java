@@ -57,8 +57,11 @@ public class autoFire {
     };
 
     private final int bluePowerArchived = 3500; // This was marked with @disabled no clue if we're using it. Will use other
-    private final int bluePower = 2650; //blueAutoWith14607
-    private final int redPower = 2650;
+    // Upper = robot in the top half (y >= 72), lower = bottom half (y < 72)
+    private final int blueUpperPower = 2650; //blueAutoWith14607
+    private final int redUpperPower = 2650;
+    private final int blueLowerPower = 2700;
+    private final int redLowerPower = 2700;
 
     // Launch spot limits (see notes in launchBall)
     private final double idealLaunchDistance = 37.86; // inches from goal
@@ -167,10 +170,13 @@ public class autoFire {
             return color == Color.RED ? lowerRedCoords : lowerBlueCoords;
         }
     }
-    private int getGoalPowerSetting(Color color) {
-        // This function is pretty similar to getGoalCoords except it returns the power setting
-        // Also it doesn't care what the pose is
-        return color == Color.RED ? redPower : bluePower;
+    private int getGoalPowerSetting(Color color, Pose pose) {
+        // Same top/bottom half logic as getGoalCoords, but returns the power setting
+        if (pose.y() >= 72) {
+            return color == Color.RED ? redUpperPower : blueUpperPower;
+        } else {
+            return color == Color.RED ? redLowerPower : blueLowerPower;
+        }
     }
     // Returns true if we're on the "curve" around the goal (right distance) and not at a forbidden angle
     private boolean canLaunch(Color color, Pose pose) {
@@ -306,6 +312,6 @@ public class autoFire {
 
         telemetry.addLine("Launching");
         telemetry.update();
-        launchBall(getGoalPowerSetting(color));
+        launchBall(getGoalPowerSetting(color, currentPose));
     }
 }
