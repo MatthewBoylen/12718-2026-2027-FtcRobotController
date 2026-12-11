@@ -88,6 +88,21 @@ public class autoFire {
         this.launcher1 = launcher1;
     }
 
+    // Debug: shows where we are vs where we're trying to go (headings in degrees)
+    private void showDebug(String status, Pose target, double[] goal) {
+        Pose current = follower.pose();
+        telemetry.addLine("autoFire: " + status);
+        telemetry.addData("Current pos", "x=%.2f y=%.2f", current.x(), current.y());
+        telemetry.addData("Current heading", "%.2f deg", Math.toDegrees(current.heading()));
+        telemetry.addData("Target pos", "x=%.2f y=%.2f", target.x(), target.y());
+        telemetry.addData("Target heading", "%.2f deg", Math.toDegrees(target.heading()));
+        if (goal != null) {
+            telemetry.addData("Goal pos", "x=%.2f y=%.2f", goal[0], goal[1]);
+            telemetry.addData("Dist to goal", "%.2f in", Math.hypot(goal[0] - current.x(), goal[1] - current.y()));
+        }
+        telemetry.update();
+    }
+
     // Keeps the follower running (so it can drive/hold) for ms milliseconds, or until the opmode stops
     private void waitWhileUpdating(long ms) {
         ElapsedTime timer = new ElapsedTime();
@@ -107,7 +122,8 @@ public class autoFire {
                 targetX - currentPose.x());
 
         // Rotate to targetHeading while keeping the current x, y
-        follower.hold(new Pose(currentPose.x(), currentPose.y(), targetHeading));
+        Pose target = new Pose(currentPose.x(), currentPose.y(), targetHeading);
+        follower.hold(target);
 
         // follower.hold() only sets the target; the robot only turns while follower.update() is called.
         // So keep updating until we're facing the goal (or give up after aimTimeoutMs)
@@ -116,6 +132,7 @@ public class autoFire {
             follower.update();
             double error = targetHeading - follower.pose().heading();
             error = Math.atan2(Math.sin(error), Math.cos(error)); // wrap to [-pi, pi]
+            showDebug(String.format("Aiming (err %.2f deg)", Math.toDegrees(error)), target, coordinate);
             if (Math.abs(Math.toDegrees(error)) <= aimToleranceDegrees) {
                 return true;
             }
@@ -215,7 +232,9 @@ public class autoFire {
         // So keep updating until the path is done
         while (opMode.opModeIsActive() && follower.isBusy()) {
             follower.update();
+            showDebug("Moving to firing position", target, goalCoords);
         }
+        showDebug("Arrived at firing position", target, goalCoords);
     }
     private void launchBall(int power) {
         // Now if we were cool people we'd be dynamically calculating power as I ranted about in moveToFiringPosition()
