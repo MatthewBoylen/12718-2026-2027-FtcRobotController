@@ -92,7 +92,7 @@ public class mainDrivePedroPathing extends LinearOpMode {
         int powerLevel = 0;
         double spinnerTimer = 0;
 
-        double[] spinnerPower = {0, 2200, 2400, 2600, 2800, 3000, 3200, 3400, 3600};
+        double[] spinnerPower = {0, 2200, 2400, 3200, 3400, 3600, 3800};
 
         double launchPollen = 0.65, launchNectar = 0.26, flowerPickup0Up=0, flowerPickUp1Up=0.98, flowerPickup0Down=0.28, flowerPickUp1Down=0.7;
 
