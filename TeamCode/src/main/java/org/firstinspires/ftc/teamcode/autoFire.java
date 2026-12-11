@@ -103,6 +103,12 @@ public class autoFire {
         telemetry.update();
     }
 
+    // Turns a heading 180 degrees around, wrapped to [-pi, pi]
+    private double flipHeading(double heading) {
+        double flipped = heading + Math.PI;
+        return Math.atan2(Math.sin(flipped), Math.cos(flipped));
+    }
+
     // Keeps the follower running (so it can drive/hold) for ms milliseconds, or until the opmode stops
     private void waitWhileUpdating(long ms) {
         ElapsedTime timer = new ElapsedTime();
@@ -118,8 +124,9 @@ public class autoFire {
         double targetX = coordinate[0];
         double targetY = coordinate[1];
 
-        double targetHeading = Math.atan2(targetY - currentPose.y(),
-                targetX - currentPose.x());
+        // Flipped 180 pls work?
+        double targetHeading = flipHeading(Math.atan2(targetY - currentPose.y(),
+                targetX - currentPose.x()));
 
         // Rotate to targetHeading while keeping the current x, y
         Pose target = new Pose(currentPose.x(), currentPose.y(), targetHeading);
@@ -220,7 +227,8 @@ public class autoFire {
 
         double ux = dx / distanceToGoal;
         double uy = dy / distanceToGoal;
-        double heading = Math.atan2(dy, dx); // keep facing the goalCoords
+        // The launcher is on the back of the robot, so face directly away from the goal
+        double heading = flipHeading(Math.atan2(dy, dx));
 
         double targetX = goalCoords[0] - ux * idealLaunchDistance;
         double targetY = goalCoords[1] - uy * idealLaunchDistance;
