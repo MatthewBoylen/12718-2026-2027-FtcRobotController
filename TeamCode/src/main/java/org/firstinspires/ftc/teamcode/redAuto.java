@@ -126,8 +126,8 @@ public class redAuto extends LinearOpMode {
     private Command flowerArmDown(){
         return sequential(
                 instant(()->{
-                    flower0.setPosition(0.3);
-                    flower1.setPosition(0.7);
+                    flower0.setPosition(0.35);
+                    flower1.setPosition(0.63);
                 })
         );
     }

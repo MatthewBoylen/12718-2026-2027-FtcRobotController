@@ -60,7 +60,7 @@ public class ServoPositionHelperFlowerArm extends LinearOpMode {
      * Create a variable which we will modify with our code. Eventually we will instruct
      * the servo to run to the position captured by this variable.
      */
-    private double servoPositionFlower0 = 1, servoPositionFlower1 = 1;
+    private double servoPositionFlower0 = 0, servoPositionFlower1 = 0.98;
 
     // Create a variable for size of each "step" that we will increment or decrement our servo position by.
     private double positionAdjustment = 0.05;
@@ -103,7 +103,7 @@ public class ServoPositionHelperFlowerArm extends LinearOpMode {
          */
         servoPositionFlower0 = 0;
         flower0.setPosition(servoPositionFlower0);
-        servoPositionFlower1 = 1;
+        servoPositionFlower1 = 0.98;
         flower1.setPosition(servoPositionFlower1);
 
 
