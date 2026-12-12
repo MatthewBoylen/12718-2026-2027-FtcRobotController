@@ -52,6 +52,10 @@ public class mainDrivePedroPathing extends LinearOpMode {
 
     private final PoseFactory p = PoseFactory.degrees();
 
+    private autoFire autoFirer;
+    // Change to RED when we're on the red alliance
+    private final autoFire.Color allianceColor = autoFire.Color.BLUE;
+
     @Override
     public void runOpMode(){
         spinner = hardwareMap.get(DcMotorEx.class, "spinner");
@@ -88,6 +92,8 @@ public class mainDrivePedroPathing extends LinearOpMode {
 
         double scale=0.8; // for the movement of the robot
         follower = Constants.create(hardwareMap);
+        autoFirer = new autoFire(this, follower, gamepad1, telemetry,
+                spinner, transfer0, transfer1, transfer2, launcher0, launcher1);
 
         int powerLevel = 0;
         double spinnerTimer = 0;
@@ -135,7 +141,10 @@ public class mainDrivePedroPathing extends LinearOpMode {
                         line(follower.pose(), p.of(56, 118, -90)).linear(follower.pose(), p.of(56, 118, -90)))));
             } else if (this.gamepad1.bWasPressed()){
                 follower.setPose(p.of(10.5, 10.5, 90));
-            } else if (this.gamepad1.right_bumper || this.gamepad1.left_bumper || this.gamepad1.b) {
+            } else if (this.gamepad1.xWasPressed()){
+                // Blocks until all balls are fired; the rest of this loop doesn't run meanwhile
+                autoFirer.fireSequence(allianceColor);
+            } else if (this.gamepad1.right_bumper || this.gamepad1.left_bumper || this.gamepad1.b || this.gamepad1.x) {
                 //intentionally empty
             } else {
                 ManualDrive.driveOrHold(follower,-gamepad1.left_stick_y*scale, -gamepad1.left_stick_x*scale, -gamepad1.right_stick_x*scale);
