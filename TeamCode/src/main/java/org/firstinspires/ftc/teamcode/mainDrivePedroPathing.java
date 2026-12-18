@@ -166,7 +166,7 @@ public class mainDrivePedroPathing extends LinearOpMode {
                 transfer0.setPower(this.gamepad2.right_trigger);
                 transfer1.setPower(this.gamepad2.right_trigger);
                 transfer2.setPower(this.gamepad2.right_trigger);
-            } else {
+            } else if (transfer0.getPower()<=-0.2){
                 transfer0.setPower(0);
                 transfer1.setPower(0);
                 transfer2.setPower(0);
@@ -239,9 +239,9 @@ public class mainDrivePedroPathing extends LinearOpMode {
             }
 
             if (this.gamepad2.leftStickButtonWasPressed()){
-                transfer0.setPower(1);
-                transfer1.setPower(1);
-                transfer2.setPower(1);
+                transfer0.setPower(-1);
+                transfer1.setPower(-1);
+                transfer2.setPower(-1);
             } else if (this.gamepad2.rightStickButtonWasPressed()) {
                 transfer0.setPower(0);
                 transfer1.setPower(0);
