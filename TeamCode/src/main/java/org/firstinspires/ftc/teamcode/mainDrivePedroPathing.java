@@ -195,7 +195,7 @@ public class mainDrivePedroPathing extends LinearOpMode {
                 transfer0.setPower(this.gamepad2.right_trigger);
                 transfer1.setPower(this.gamepad2.right_trigger);
                 transfer2.setPower(this.gamepad2.right_trigger);
-            } else if (transfer0.getPower()<=-0.2){
+            } else if (transfer0.getPower()>=-0.2){
                 transfer0.setPower(0);
                 transfer1.setPower(0);
                 transfer2.setPower(0);
@@ -346,6 +346,7 @@ public class mainDrivePedroPathing extends LinearOpMode {
             telemetry.addData("x", follower.pose().x());
             telemetry.addData("y", follower.pose().y());
             telemetry.addData("rotation", Math.toDegrees(follower.pose().heading()));
+            telemetry.addData("turret rotation", Math.toDegrees(angTur));
             if (positionIndexColor==0){
                 telemetry.addData("Alliance", "red");
             } else{
