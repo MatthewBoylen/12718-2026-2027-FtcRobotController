@@ -105,9 +105,18 @@ public class mainDrivePedroPathing extends LinearOpMode {
         double pollenHueLow=80, pollenHueHigh=110, redNectarHueLow=15, redNectarHueHigh=30, blueNectarHueLow=220, blueNectarHueHigh=250;
         double hue0, hue1, distance0, distance1;
 
+        double[][][] launchAimPositions = {
+                //red
+                {{58,53},{58,88}},
+                //blue
+                {{84,88},{84,53}}
+        };
+        int positionIndexColor=0, positionIndexSide=0;
+        double angTur=0;
+
         NormalizedRGBA colors0, colors1;
 
-        boolean nectarLaunch=false, pass=true, override=false;
+        boolean nectarLaunch=false, pass=true, override=false, first=true;
 
         follower.setPose(p.of(12.8745, 118.2816, 0));
 
@@ -124,6 +133,26 @@ public class mainDrivePedroPathing extends LinearOpMode {
 
 
         while(opModeIsActive()){
+            if (first){
+                if (this.gamepad1.xWasPressed()){
+                    positionIndexColor=1;
+                    first=false;
+                } else if (this.gamepad1.bWasPressed()) {
+                    positionIndexColor=0;
+                    first=false;
+                }
+            }
+            if (this.gamepad1.dpadUpWasPressed()){
+                if(positionIndexSide==0){
+                    positionIndexSide=1;
+                }else {
+                    positionIndexSide=0;
+                }
+            }
+
+            angTur=Math.atan((launchAimPositions[positionIndexColor][positionIndexSide][1]-follower.pose().y())/
+                    (launchAimPositions[positionIndexColor][positionIndexSide][0]-follower.pose().x()))-follower.pose().heading();
+
             colors0 = color0.getNormalizedColors();
             colors1 = color1.getNormalizedColors();
             hue0 = JavaUtil.colorToHue(colors0.toColor());
@@ -139,9 +168,9 @@ public class mainDrivePedroPathing extends LinearOpMode {
             } else if(this.gamepad1.leftBumperWasPressed()){
                 Scheduler.schedule(sequential(follow(follower,
                         line(follower.pose(), p.of(56, 118, -90)).linear(follower.pose(), p.of(56, 118, -90)))));
-            } else if (this.gamepad1.bWasPressed()){
+            } else if (this.gamepad1.bWasPressed() && !first){
                 follower.setPose(p.of(10.5, 10.5, 90));
-            } else if (this.gamepad1.xWasPressed()){
+            } else if (this.gamepad1.xWasPressed() && !first){
                 // Blocks until all balls are fired; the rest of this loop doesn't run meanwhile
                 autoFirer.fireSequence(allianceColor);
             } else if (this.gamepad1.right_bumper || this.gamepad1.left_bumper || this.gamepad1.b || this.gamepad1.x) {
@@ -303,9 +332,9 @@ public class mainDrivePedroPathing extends LinearOpMode {
 //            }
 
             //reset position
-            if (this.gamepad1.bWasPressed()){
+            /*if (this.gamepad1.bWasPressed()){
                 follower.setPose(p.of(10.5, 10.5, 90));
-            }
+            }*/
 
             follower.update();
 
@@ -317,6 +346,16 @@ public class mainDrivePedroPathing extends LinearOpMode {
             telemetry.addData("x", follower.pose().x());
             telemetry.addData("y", follower.pose().y());
             telemetry.addData("rotation", Math.toDegrees(follower.pose().heading()));
+            if (positionIndexColor==0){
+                telemetry.addData("Alliance", "red");
+            } else{
+                telemetry.addData("Alliance", "blue");
+            }
+            if (positionIndexSide==0){
+                telemetry.addData("Side", "garden");
+            } else {
+                telemetry.addData("Side", "loading");
+            }
             telemetry.addData("hue0", hue0);
             telemetry.addData("hue1", hue1);
             telemetry.update();
