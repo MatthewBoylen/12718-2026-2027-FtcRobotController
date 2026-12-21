@@ -43,7 +43,7 @@ public class mainDrivePedroPathing extends LinearOpMode {
     private DcMotor intake;
     private Follower follower;
     private DcMotorEx spinner;
-    private ServoImplEx launcherBackplate, flower0, flower1;
+    private ServoImplEx launcherBackplate, flower0, flower1, turret;
     private CRServoImplEx transfer0, transfer1, transfer2, launcher0, launcher1;
     private RevColorSensorV3 color0, color1;
     private AprilTagProcessor aprilTag;
@@ -68,9 +68,11 @@ public class mainDrivePedroPathing extends LinearOpMode {
         launcherBackplate = hardwareMap.get(ServoImplEx.class, "launcher");
         flower0 = hardwareMap.get(ServoImplEx.class, "flower0");
         flower1 = hardwareMap.get(ServoImplEx.class, "flower1");
+        turret = hardwareMap.get(ServoImplEx.class, "turret");
         launcherBackplate.setPwmRange(new PwmControl.PwmRange(500, 2500));
         flower0.setPwmRange(new PwmControl.PwmRange(500,2500));
         flower1.setPwmRange(new PwmControl.PwmRange(500,2500));
+        turret.setPwmRange(new PwmControl.PwmRange(500,2500));
         
         transfer0 = hardwareMap.get(CRServoImplEx.class,"transfer0");
         transfer1 = hardwareMap.get(CRServoImplEx.class,"transfer1");
@@ -102,7 +104,7 @@ public class mainDrivePedroPathing extends LinearOpMode {
 
         double launchPollen = 0.65, launchNectar = 0.26, flowerPickup0Up=0, flowerPickUp1Up=0.98, flowerPickup0Down=0.35, flowerPickUp1Down=0.63;
 
-        double pollenHueLow=80, pollenHueHigh=110, redNectarHueLow=15, redNectarHueHigh=30, blueNectarHueLow=220, blueNectarHueHigh=250;
+        double pollenHueLow=80, pollenHueHigh=110, redNectarHueLow=15, redNectarHueHigh=30, blueNectarHueLow=220, blueNectarHueHigh=250, turRatio = 4.74;
         double hue0, hue1, distance0, distance1;
 
         double[][][] launchAimPositions = {
@@ -152,6 +154,7 @@ public class mainDrivePedroPathing extends LinearOpMode {
 
             angTur=Math.atan((launchAimPositions[positionIndexColor][positionIndexSide][1]-follower.pose().y())/
                     (launchAimPositions[positionIndexColor][positionIndexSide][0]-follower.pose().x()))-follower.pose().heading();
+            turret.setPosition((Math.PI+angTur)/(Math.PI*2)*turRatio/5);
 
             colors0 = color0.getNormalizedColors();
             colors1 = color1.getNormalizedColors();
