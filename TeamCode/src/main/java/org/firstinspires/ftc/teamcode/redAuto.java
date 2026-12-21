@@ -15,6 +15,10 @@ import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import com.pedropathing.paths.Path;
 import com.pedropathing.ivy.Command;
+import com.qualcomm.hardware.limelightvision.LLResult;
+import com.qualcomm.hardware.limelightvision.LLResultTypes;
+import com.qualcomm.hardware.limelightvision.LLStatus;
+import com.qualcomm.hardware.limelightvision.Limelight3A;
 
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.groups.Groups.sequential;
@@ -29,9 +33,14 @@ import com.qualcomm.robotcore.hardware.ServoImplEx;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.hardware.DcMotor;
 
+import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import com.qualcomm.robotcore.hardware.PwmControl;
+
+import java.util.ArrayList;
+import java.util.List;
+
 @Autonomous(name="redAuto", group="redAuto")
 
 public class redAuto extends LinearOpMode {
@@ -41,6 +50,8 @@ public class redAuto extends LinearOpMode {
     private CRServoImplEx transfer0, transfer1, transfer2, launcher0, launcher1;
     private Follower follower;
     private final PoseFactory poseFactory = PoseFactory.degrees();
+    Limelight3A limelight;
+
 
 
     private final Pose start = poseFactory.of(61.4232, 9.0199, -90);
@@ -114,7 +125,6 @@ public class redAuto extends LinearOpMode {
                     spinner.setVelocity(0);})
         );
     }
-
     private Command flowerArmUp(){
         return sequential(
                 instant(()->{
@@ -131,7 +141,6 @@ public class redAuto extends LinearOpMode {
                 })
         );
     }
-
     private Command intakeBalls() {
         return sequential(
                 instant(()-> {
@@ -152,7 +161,6 @@ public class redAuto extends LinearOpMode {
                     transfer2.setPower(0);})
         );
     }
-
     private Command autoRoutine() {
         return sequential(
                 follow(follower,path1()),
@@ -182,6 +190,12 @@ public class redAuto extends LinearOpMode {
                 follow(follower,path6())
         );
     }
+    private void ballPathing() {
+        List<Pose3D> ballLocations = new ArrayList<>();
+        LLResult result = limelight.getLatestResult();
+        List<LLResultTypes.ColorResult> colorTargets = result.getColorResults();
+
+    }
 
 
     public void runOpMode() {
@@ -210,6 +224,11 @@ public class redAuto extends LinearOpMode {
         launcher0.setPwmRange(new PwmControl.PwmRange(500, 2500));
         launcher1.setPwmRange(new PwmControl.PwmRange(500, 2500));
 
+        limelight = hardwareMap.get(Limelight3A.class, "limelight");
+        telemetry.setMsTransmissionInterval(11);
+        limelight.pipelineSwitch(0);
+        limelight.start();
+
         double spinnerP = 18, spinnerI = 0, spinnerD = 0, spinnerF = 14;
         PIDFCoefficients pidfSpinner = new PIDFCoefficients(spinnerP, spinnerI, spinnerD, spinnerF);
         spinner.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, pidfSpinner);
@@ -222,6 +241,7 @@ public class redAuto extends LinearOpMode {
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
         waitForStart();
+
 
         if (opModeIsActive()){
             follower.setPose(start);
