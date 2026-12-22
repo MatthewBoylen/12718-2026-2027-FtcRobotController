@@ -41,6 +41,8 @@ import com.qualcomm.robotcore.hardware.PwmControl;
 import java.util.ArrayList;
 import java.util.List;
 
+import kotlin.collections.UCollectionsKt;
+
 @Autonomous(name="redAuto", group="redAuto")
 
 public class redAuto extends LinearOpMode {
@@ -50,7 +52,28 @@ public class redAuto extends LinearOpMode {
     private CRServoImplEx transfer0, transfer1, transfer2, launcher0, launcher1;
     private Follower follower;
     private final PoseFactory poseFactory = PoseFactory.degrees();
-    Limelight3A limelight;
+    private Limelight3A limelight;
+
+    private final double metersToInches = 39.3701;
+    private class ball{
+        private double x;
+        private double y;
+        private int weight;
+        private ball(double a, double b, int c){
+            x = a;
+            y = b;
+            weight = c;
+        }
+        private double getX(){
+            return x;
+        }
+        private double getY(){
+            return y;
+        }
+        private double getWeight(){
+            return weight;
+        }
+    }
 
 
 
@@ -191,9 +214,37 @@ public class redAuto extends LinearOpMode {
         );
     }
     private void ballPathing() {
-        List<Pose3D> ballLocations = new ArrayList<>();
+        //get balls, only set up for pollen but will add nectar, also need to add a filter for auto line so it does not cross
+        List<ball> ballLocations = new ArrayList<>();
         LLResult result = limelight.getLatestResult();
         List<LLResultTypes.ColorResult> colorTargets = result.getColorResults();
+        for (LLResultTypes.ColorResult colorTarget : colorTargets){
+            Pose3D ballOnField = colorTarget.getTargetPoseRobotSpace();
+            ballLocations.add(new ball(
+                    follower.pose().x()+Math.cos(follower.pose().heading())*ballOnField.getPosition().x,
+                    follower.pose().y()+Math.sin(follower.pose().heading())*ballOnField.getPosition().y,
+                    1
+            ));
+        }
+        Pose robotCurretPos = follower.pose();
+        Pose shootPose = poseFactory.of(10, 100, 0);
+        ball[] ballPathOrder = new ball[4];
+        double pathLength = 1000;
+        for(ball b : ballLocations){
+            double c =
+                    Math.sqrt(Math.pow((robotCurretPos.x() - b.x)/b.weight,2) + Math.pow((robotCurretPos.y() - b.y)/b.weight,2)) +
+                    Math.sqrt(Math.pow(b.x - shootPose.x(),2) + Math.pow(b.y - shootPose.y(),2));
+            if (c<pathLength){
+                ballPathOrder[0]=b;
+                pathLength=c;
+            }
+        }
+
+
+
+
+
+
 
     }
 
