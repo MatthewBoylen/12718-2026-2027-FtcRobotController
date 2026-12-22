@@ -19,9 +19,11 @@ import com.qualcomm.hardware.limelightvision.LLResult;
 import com.qualcomm.hardware.limelightvision.LLResultTypes;
 import com.qualcomm.hardware.limelightvision.LLStatus;
 import com.qualcomm.hardware.limelightvision.Limelight3A;
-
+import java.util.Collections;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.groups.Groups.sequential;
+
+import static java.lang.Math.sqrt;
 
 import com.pedropathing.paths.interpolator.Interpolator;
 import com.qualcomm.hardware.rev.RevColorSensorV3;
@@ -74,6 +76,7 @@ public class redAuto extends LinearOpMode {
             return weight;
         }
     }
+    private final Pose shootPose = poseFactory.of(10, 100, 0);
 
 
 
@@ -213,39 +216,76 @@ public class redAuto extends LinearOpMode {
                 follow(follower,path6())
         );
     }
-    private void ballPathing() {
-        //get balls, only set up for pollen but will add nectar, also need to add a filter for auto line so it does not cross
+    private ball[] ballPathing() {
         List<ball> ballLocations = new ArrayList<>();
+        limelight.pipelineSwitch(0);
         LLResult result = limelight.getLatestResult();
         List<LLResultTypes.ColorResult> colorTargets = result.getColorResults();
         for (LLResultTypes.ColorResult colorTarget : colorTargets){
             Pose3D ballOnField = colorTarget.getTargetPoseRobotSpace();
-            ballLocations.add(new ball(
-                    follower.pose().x()+Math.cos(follower.pose().heading())*ballOnField.getPosition().x,
-                    follower.pose().y()+Math.sin(follower.pose().heading())*ballOnField.getPosition().y,
-                    1
-            ));
-        }
-        Pose robotCurretPos = follower.pose();
-        Pose shootPose = poseFactory.of(10, 100, 0);
-        ball[] ballPathOrder = new ball[4];
-        double pathLength = 1000;
-        for(ball b : ballLocations){
-            double c =
-                    Math.sqrt(Math.pow((robotCurretPos.x() - b.x)/b.weight,2) + Math.pow((robotCurretPos.y() - b.y)/b.weight,2)) +
-                    Math.sqrt(Math.pow(b.x - shootPose.x(),2) + Math.pow(b.y - shootPose.y(),2));
-            if (c<pathLength){
-                ballPathOrder[0]=b;
-                pathLength=c;
+            //idk what the midline is, but the value at the end is it so it needs to be changed to suit that
+            if (follower.pose().x()+Math.cos(follower.pose().heading())*ballOnField.getPosition().x<70) {
+                ballLocations.add(new ball(
+                        follower.pose().x() + Math.cos(follower.pose().heading()) * ballOnField.getPosition().x,
+                        follower.pose().y() + Math.sin(follower.pose().heading()) * ballOnField.getPosition().y,
+                        1
+                ));
             }
         }
+        limelight.pipelineSwitch(1);
+        LLResult result1 = limelight.getLatestResult();
+        List<LLResultTypes.ColorResult> colorTargets1 = result1.getColorResults();
+        for (LLResultTypes.ColorResult colorTarget : colorTargets1){
+            Pose3D ballOnField = colorTarget.getTargetPoseRobotSpace();
+            //idk what the midline is, but the value at the end is it so it needs to be changed to suit that
+            if (follower.pose().x()+Math.cos(follower.pose().heading())*ballOnField.getPosition().x<70) {
+                ballLocations.add(new ball(
+                        follower.pose().x() + Math.cos(follower.pose().heading()) * ballOnField.getPosition().x,
+                        follower.pose().y() + Math.sin(follower.pose().heading()) * ballOnField.getPosition().y,
+                        4
+                ));
+            }
+        }
+        Pose robotCurrentPos = follower.pose();
 
+        ball[] ballPathOrder = new ball[4];
+        List<Integer> cValues = new ArrayList<>();
+        for(ball b : ballLocations){
+            int c = (int)
+                    (Math.sqrt(Math.pow(robotCurrentPos.x()-b.x,2)+Math.pow(robotCurrentPos.y()-b.y,2))+
+                    Math.sqrt(Math.pow(shootPose.x()-b.x,2)+Math.pow(shootPose.y()-b.y,2))/b.weight);
+            cValues.add(c);
+        }
+        List<Integer> sortedCValues = new ArrayList<>(cValues);
+        Collections.sort(sortedCValues);
+        for(int i = 0; i<4; i++){
+            ballPathOrder[i] = ballLocations.get(cValues.indexOf(sortedCValues.get(0)));
+            sortedCValues.remove(0);
+        }
+        return ballPathOrder;
+    }
+    private Command gatherBalls(){
+        ball[] ballPathOrder = ballPathing();
 
+        Pose sp = poseFactory.of(follower.pose().x(), follower.pose().y(), follower.pose().heading());
+        Pose ap = poseFactory.of(ballPathOrder[0].x, ballPathOrder[0].y, 0);
+        Pose bp = poseFactory.of(ballPathOrder[1].x, ballPathOrder[1].y, 0);
+        Pose cp = poseFactory.of(ballPathOrder[2].x, ballPathOrder[2].y, 0);
+        Pose dp = poseFactory.of(ballPathOrder[3].x, ballPathOrder[3].y, 0);
 
+        Path a = Paths.line(sp,ap);
+        Path b = Paths.line(ap,bp);
+        Path c = Paths.line(bp,cp);
+        Path d = Paths.line(cp,dp);
+        Path e = Paths.line(dp,shootPose);
 
-
-
-
+        return sequential(
+                follow(follower,a),
+                follow(follower,b),
+                follow(follower,c),
+                follow(follower,d),
+                follow(follower,e)
+        );
     }
 
 
